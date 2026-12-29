@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#e8f1f5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>電車でヨシ！でんしゃクイズ</title>
+  <style>
+    :root {
+      --bg: #e8f1f5;
+      --card: #ffffff;
+      --panel-intro: #b8eef8;
+      --panel-quiz: #e5f9c8;
+      --panel-finish: #c7cbfa;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --accent: #1d4ed8;
+      --accent-ink: #ffffff;
+      --ok: #16a34a;
+      --ng: #dc2626;
+      --orange: #ea580c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1080px;
+      background: var(--card);
+      border-radius: 28px;
+      padding: 20px 24px 24px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+    }
+
+    /* 上部バー */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .progress {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .shuffle-btn {
+      appearance: none;
+      border: 2px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 6px 14px 6px 8px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .shuffle-btn img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .shuffle-btn:active,
+    .img-btn:active,
+    .mic-img-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* イントロ画面（1枚画像＋重ねボタン・4:3固定） */
+    .intro-box {
+      padding: 0;
+      text-align: center;
+    }
+
+    .intro-stage {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 4 / 3;
+      max-height: 74vh;
+      margin: 0 auto;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #c7f7ff;
+    }
+
+    .intro-img {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+      object-position: center 20%;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .intro-stage .start-btn {
+      position: absolute;
+      left: 50%;
+      bottom: 3.5%;
+      transform: translateX(-50%);
+      min-width: 240px;
+      padding: 12px 40px;
+      font-size: 26px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+      z-index: 2;
+    }
+
+    .intro-stage .start-btn:active {
+      transform: translateX(-50%) scale(0.97);
+    }
+
+    .start-btn {
+      appearance: none;
+      position: static;
+      bottom: 5%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 800;
+      cursor: pointer;
+      line-height: 1.2;
+      min-width: 260px;
+      padding: 16px 44px;
+      font-size: 28px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+    }
+
+    .start-btn:active {
+      transform: translateX(-50%) scale(0.97);
+    }
+
+    /* クイズ画面 */
+    .quiz-box {
+      background: var(--panel-quiz);
+      border-radius: 24px;
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      min-height: 520px;
+    }
+
+    .left-col {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .train-card {
+      position: relative;
+      flex: 1;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 290px;
+      overflow: hidden;
+    }
+
+    .train-card img {
+      max-width: 100%;
+      max-height: 320px;
+      object-fit: contain;
+    }
+
+    /* 〇 / ✖ 判定スタンプ */
+    .judge-stamp {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 190px;
+      font-weight: 900;
+      line-height: 1;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.55);
+      transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+      text-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+      z-index: 2;
+    }
+
+    .judge-stamp.show {
+      opacity: 0.92;
+      transform: scale(1);
+    }
+
+    .judge-stamp.ok {
+      color: var(--ok);
+      -webkit-text-stroke: 8px rgba(255, 255, 255, 0.92);
+    }
+
+    .judge-stamp.ng {
+      color: var(--ng);
+      -webkit-text-stroke: 8px rgba(255, 255, 255, 0.92);
+    }
+
+    .answer-card {
+      background: #ffffff;
+      border: 4px solid var(--orange);
+      border-radius: 20px;
+      padding: 18px 22px;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .answer-text {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.4;
+      text-align: center;
+      white-space: pre-line;
+    }
+
+    .answer-text.ok { color: var(--ok); }
+    .answer-text.ng { color: var(--ng); }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      padding: 10px 6px;
+    }
+
+    .prompt {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .img-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .img-btn img {
+      height: 58px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+.mic-img-btn {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  overflow: visible;
+}
+
+.mic-img-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.mic-img-btn.listening {
+  outline: none;
+  box-shadow:
+    0 0 0 8px rgba(220, 38, 38, 0.92),
+    0 0 0 18px rgba(220, 38, 38, 0.42);
+}
+    /* 終了画面 */
+    .finish-box {
+      background: var(--panel-finish);
+      border-radius: 24px;
+      padding: 36px 28px;
+      text-align: center;
+      min-height: 500px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .finish-title {
+      font-size: 48px;
+      font-weight: 900;
+      margin: 0;
+    }
+
+    .finish-score {
+      font-size: 36px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .finish-cat {
+      width: 220px;
+      height: 220px;
+      object-fit: contain;
+    }
+
+    .restart-img-btn img {
+      height: 68px;
+      width: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 820px) {
+      .quiz-box {
+        grid-template-columns: 1fr;
+      }
+      .start-btn {
+        min-width: 200px;
+        padding: 12px 28px;
+        font-size: 22px;
+      }
+      .judge-stamp {
+        font-size: 136px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="progress" id="progressText">イントロ</div>
+      <button class="shuffle-btn" id="shuffleBtn" type="button">
+        <img src="assets/btn-shuffle.png" alt="シャッフル" onerror="this.style.display='none'" />
+        <span>シャッフル（10もん）</span>
+      </button>
+    </header>
+
+    <!-- イントロ画面 -->
+    <section class="intro-box" id="introBox">
+      <div class="intro-stage">
+        <img
+          class="intro-img"
+          src="assets/intro-screen.png"
+          alt="電車でヨシ！でんしゃクイズ"
+        />
+        <button class="start-btn" id="startBtn" type="button">はじめる</button>
+      </div>
+    </section>
+
+    <!-- クイズ画面 -->
+    <section class="quiz-box hidden" id="quizBox">
+      <div class="left-col">
+        <div class="train-card">
+          <img id="trainImg" src="" alt="電車のイラスト" />
+          <div class="judge-stamp" id="judgeStamp" aria-hidden="true"></div>
+        </div>
+        <div class="answer-card">
+          <div class="answer-text" id="answerText">マイクをおしてね</div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="prompt" id="promptText">
+          この電車はなにかな？<br />
+          マイクボタンをおして<br />
+          こたえを言ってね！
+        </div>
+
+        <div class="action-row">
+          <button class="img-btn" id="repeatBtn" type="button" aria-label="もう一回">
+            <img src="assets/btn-repeat.png" alt="もう一回" />
+          </button>
+          <button class="img-btn" id="nextBtn" type="button" aria-label="NEXT！">
+            <img src="assets/btn-next.png" alt="NEXT！" />
+          </button>
+        </div>
+
+        <button class="mic-img-btn" id="micBtn" type="button" aria-label="こたえ">
+          <img src="assets/btn-mic.png" alt="こたえ" />
+        </button>
+      </div>
+    </section>
+
+    <!-- 終了画面 -->
+    <section class="finish-box hidden" id="finishBox">
+      <h1 class="finish-title">10もん おしまい！</h1>
+      <p class="finish-score" id="scoreText">10もん中、0もん 正解</p>
+      <img
+        class="finish-cat"
+        src="assets/cat-finish.png"
+        alt="駅長猫"
+        onerror="this.src='assets/cat-intro.png'"
+      />
+      <button class="img-btn restart-img-btn" id="restartBtn" type="button" aria-label="もう一回あそぶ">
+        <img src="assets/btn-restart.png" alt="もう一回あそぶ" />
+      </button>
+    </section>
+  </main>
+
+  <script>
+    // 65種類（実際の画像拡張子が .png の場合は .jpg を .png に一括置換してください）
+    const QUIZ = [
+      { name: "やまのてせん", aliases: ["山手線", "やまのて"], img: "assets/trains/01.yamanote.jpg" },
+      { name: "ちゅうおうせん", aliases: ["中央線", "ちゅうおう"], img: "assets/trains/02.chuuo.jpg" },
+      { name: "そうぶせん", aliases: ["総武線", "そうぶ"], img: "assets/trains/03.sobu.jpg" },
+      { name: "けいひんとうほくせん", aliases: ["京浜東北線", "けいひんとうほく", "京浜東北", "けいひん", "とうほくせん", "けいひんとうほくでんしゃ"], img: "assets/trains/04.keihintohoku.jpg" },
+      { name: "さいきょうせん", aliases: ["埼京線", "さいきょう"], img: "assets/trains/05.saikyo.jpg" },
+      { name: "じょうばんせん", aliases: ["常磐線", "じょうばん"], img: "assets/trains/06.jouban.jpg" },
+      { name: "むさしのせん", aliases: ["武蔵野線", "むさしの"], img: "assets/trains/07.musashino.jpg" },
+      { name: "けいようせん", aliases: ["京葉線", "けいよう"], img: "assets/trains/08.keiyou.jpg" },
+      { name: "つるみせん", aliases: ["鶴見線", "つるみ"], img: "assets/trains/09.tsurumi.jpg" },
+      { name: "なんぶせん", aliases: ["南武線", "なんぶ"], img: "assets/trains/10.nanbu.jpg" },
+      { name: "よこはません", aliases: ["横浜線", "よこはま"], img: "assets/trains/11.yokohama.jpg" },
+      { name: "はちこうせん", aliases: ["八高線", "はちこう"], img: "assets/trains/12.hachiko.jpg" },
+      { name: "さがみせん", aliases: ["相模線", "さがみ"], img: "assets/trains/13.sagami.jpg" },
+      { name: "あずさ・かいじ", aliases: ["あずさ", "かいじ", "特急あずさ", "特急かいじ"], img: "assets/trains/14.azusakaiji.jpg" },
+      { name: "ひたち・ときわ", aliases: ["ひたち", "ときわ", "特急ひたち", "特急ときわ"], img: "assets/trains/15.hitachirokiwa.jpg" },
+      { name: "おどりこ", aliases: ["踊り子", "特急おどりこ"], img: "assets/trains/16.odoriko.jpg" },
+      { name: "なりたエクスプレス", aliases: ["成田エクスプレス", "NEX", "ねっくす"], img: "assets/trains/17.narita.jpg" },
+      { name: "まるのうちせん", aliases: ["丸ノ内線", "丸の内線", "まるのうち"], img: "assets/trains/18.marunouchi.jpg" },
+      { name: "ぎんざせん", aliases: ["銀座線", "ぎんざ"], img: "assets/trains/19.ginza.jpg" },
+      { name: "ちよだせん", aliases: ["千代田線", "ちよだ"], img: "assets/trains/20.chiyoda.jpg" },
+      { name: "はんぞうもんせん", aliases: ["半蔵門線", "はんぞうもん"], img: "assets/trains/21.hanzomon.jpg" },
+      { name: "みたせん", aliases: ["三田線", "みた"], img: "assets/trains/22.mita.jpg" },
+      { name: "おおえどせん", aliases: ["大江戸線", "おおえど"], img: "assets/trains/23.oedo.jpg" },
+      { name: "とうじょうせん", aliases: ["東上線", "TJライナー", "てぃーじぇー"], img: "assets/trains/24.TJline.jpg" },
+      { name: "とうぶとうじょうせん", aliases: ["東武東上線", "とうぶ"], img: "assets/trains/25.tobutojo.jpg" },
+      { name: "せいぶせん", aliases: ["西武線", "せいぶ"], img: "assets/trains/26.seibusen.jpg" },
+      { name: "S-TRAIN", aliases: ["エストレイン", "えすとれいん"], img: "assets/trains/27.strain.jpg" },
+      { name: "けいせいおしあげせん", aliases: ["京成押上線", "京成線", "けいせい"], img: "assets/trains/28.keiseioshigami.jpg" },
+      { name: "けいおうせん", aliases: ["京王線", "けいおう"], img: "assets/trains/29.keio.jpg" },
+      { name: "けいおうせん", aliases: ["京王線", "けいおう"], img: "assets/trains/30.keio.jpg" },
+      { name: "いのかしらせん", aliases: ["井の頭線", "いのかしら"], img: "assets/trains/31.inokashira.jpg" },
+      { name: "おだきゅうせん", aliases: ["小田急線", "おだきゅう"], img: "assets/trains/32.odakyu.jpg" },
+      { name: "おだきゅうえのしま", aliases: ["小田急江ノ島線", "えのしま"], img: "assets/trains/33.odakyuenoshima.jpg" },
+      { name: "とうよこせん", aliases: ["東横線", "とうよこ"], img: "assets/trains/34.toyoko.jpg" },
+      { name: "けいきゅうせん", aliases: ["京急線", "京浜急行", "けいきゅう"], img: "assets/trains/35.keihinnkyuuko.jpg" },
+      { name: "そうてつせん", aliases: ["相鉄線", "相模鉄道", "そうてつ"], img: "assets/trains/36.sagamitetsudo.jpg" },
+      { name: "りんかいせん", aliases: ["りんかい線", "臨海線", "りんかい", "リンカイ", "りんかいせん"], img: "assets/trains/37.rinkai.jpg" },
+      { name: "つくばエクスプレス", aliases: ["TX", "つくば"], img: "assets/trains/38.tsukubaEX.jpg" },
+      { name: "りゅうてつながれやません", aliases: ["流鉄流山線", "流鉄", "ながれやま"], img: "assets/trains/39.ryutetsunagareyama.jpg" },
+      { name: "スペーシアX", aliases: ["すぺーしあえっくす", "スペーシア"], img: "assets/trains/40.spaciax.jpg" },
+      { name: "リバティ", aliases: ["りばてぃ", "Revaty"], img: "assets/trains/41.liverty.jpg" },
+      { name: "ラビュー", aliases: ["らびゅー", "らびゅう", "らびゅ", "ラビュ", "ラビュ－","らぶゆー", "ラブユー", "らぶ", "ラブ", "レビュー", "れびゅー", "れびゅう", "laview", "らびゅーごう", "ラビュー号"], img: "assets/trains/42.laview.jpg" },
+      { name: "スカイライナー", aliases: ["すかいらいなー", "京成スカイライナー"], img: "assets/trains/43.keiskyliner.jpg" },
+      { name: "EXE", aliases: ["小田急EXE", "いーえっくすいー"], img: "assets/trains/44.odakyuexe.jpg" },
+      { name: "スーパーはこね", aliases: ["すーぱーはこね","スーパーはこね","スーパーはこね号","はこね","ロマンスカー","ろまんすかー"],img: "assets/trains/45.superhakone.jpg" },
+      { name: "GV-E400系", aliases: ["GV-E", "じーぶいいー"], img: "assets/trains/46.GV-E.jpg" },
+      { name: "キヤE195系", aliases: ["きや", "きやいー", "きやいー195", "きやいーきゅうご", "きやいーきゅうじゅうご","きやけい", "きや195", "キヤE195", "キヤ195", "きゃー", "キャー","キャリア", "けんそくしゃ", "検測車"], img: "assets/trains/47.kiya-E.jpg" },
+      { name: "FV-E991系", aliases: ["えふぶいいー", "エフブイイイー", "FV-E991", "ひばり", "FV", "えふぶい","えふびーいー", "ふぶいいー", "えふぶいえー"], img: "assets/trains/48.FV-E.jpg" },
+      { name: "とでんあらかわせん", aliases: ["都電荒川線", "東京さくらトラム", "あらかわ"], img: "assets/trains/49.arakawa.jpg" },
+      { name: "せたがやせん", aliases: ["世田谷線", "せたがや"], img: "assets/trains/50.setagaya.jpg" },
+      { name: "とうきょうモノレール", aliases: ["東京モノレール", "モノレール"], img: "assets/trains/51.tokyo-mono.jpg" },
+      { name: "ちばとしモノレール", aliases: ["千葉都市モノレール", "千葉モノレール"], img: "assets/trains/52.chibatoshi-mono.jpg" },
+      { name: "しょうなんモノレール", aliases: ["湘南モノレール", "しょうなん"], img: "assets/trains/53.shonan-mono.jpg" },
+      { name: "たまとしモノレール", aliases: ["たまもとしのれーる","多摩都市モノレール", "多摩モノレール", "たまとし", "多摩", "たま"], img: "assets/trains/54.tamatoshi-mono.jpg" },
+      { name: "ゆりかもめ", aliases: ["ゆりかもめ号"], img: "assets/trains/55.yurikamome.jpg" },
+      { name: "にっぽり・とねりライナー", aliases: ["とねりらいなー","日暮里・舎人ライナー", "舎人ライナー", "とねり", "トネリ", "にっぽりとねり"], img: "assets/trains/56.toneri.jpg" },
+      { name: "みたけとざんてつどう", aliases: ["御岳登山鉄道", "みたけ登山", "ケーブルカー"], img: "assets/trains/57.mitaketozan.jpg" },
+      { name: "たかおとざんてつどう", aliases: ["高尾登山電鉄", "高尾登山鉄道", "たかおとざん", "たかお", "高尾山", "たかおさん", "たかおでんてつ"], img: "assets/trains/58.takaotozan.jpg" },
+      { name: "つばさ", aliases: ["山形新幹線", "つばさ号", "E8系", "E3系"], img: "assets/trains/59.tsubasa.jpg" },
+      { name: "こまち", aliases: ["秋田新幹線", "こまち号", "E6系"], img: "assets/trains/60.komachi.jpg" },
+      { name: "はやぶさ", aliases: ["東北新幹線", "北海道新幹線", "はやぶさ号", "E5系", "H5系"], img: "assets/trains/61.hayabusa.jpg" },
+      { name: "やまびこ", aliases: ["東北新幹線", "やまびこ号", "E2系", "E5系"], img: "assets/trains/62.yamabiko.jpg" },
+      { name: "かがやき", aliases: ["北陸新幹線", "かがやき号", "W7系", "E7系","カガヤキ", "かがい", "かやき", "かげやき", "かぎゃき","かぐや", "かぐやひめ", "かがやきせん"],  img: "assets/trains/63.kagayaki.jpg"},
+      { name: "つがる", aliases: ["つがる", "つがる号", "E751系","ツガル", "つがら", "つがるる", "つがね", "つがるせん","つがるてつどう", "つがるでんしゃ", "つがるえき"], img: "assets/trains/64.tsugaru.jpg"},
+      { name: "ドクターイエロー", aliases: ["Doctor Yellow", "しんかんせんけんそくしゃ", "新幹線検測車", "923形", "黄色い新幹線"], img: "assets/trains/65.DRyellow.jpg" }
+];
+
+    const TOTAL = Math.min(10, QUIZ.length);
+    let deck = [];
+    let index = 0;
+    let score = 0;
+    let answered = false;
+    let isRecognizing = false;
+    let isSpeaking = false;
+
+    const introBox = document.getElementById("introBox");
+    const quizBox = document.getElementById("quizBox");
+    const finishBox = document.getElementById("finishBox");
+    const answerCard = document.querySelector(".answer-card");
+    const progressText = document.getElementById("progressText");
+    const trainImg = document.getElementById("trainImg");
+    const judgeStamp = document.getElementById("judgeStamp");
+    const answerText = document.getElementById("answerText");
+    const promptText = document.getElementById("promptText");
+    const scoreText = document.getElementById("scoreText");
+
+    const startBtn = document.getElementById("startBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const repeatBtn = document.getElementById("repeatBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const micBtn = document.getElementById("micBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const HISTORY_KEY = "train_quiz_recent_imgs_v1";
+
+    function shuffleArray(list) {
+      const arr = [...list];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function pickBalancedQuiz(quizList, count = TOTAL) {
+      let recentList = [];
+      try {
+        recentList = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      } catch (e) {
+        recentList = [];
+      }
+      const recent = new Set(Array.isArray(recentList) ? recentList : []);
+
+      const fresh = shuffleArray(quizList.filter((item) => !recent.has(item.img)));
+      const seen = shuffleArray(quizList.filter((item) => recent.has(item.img)));
+
+      const pool = [...fresh, ...seen];
+      const selected = pool.slice(0, count);
+
+      const keepSize = Math.max(1, Math.min(quizList.length - count, Math.floor(quizList.length * 0.6)));
+      const nextHistory = [...recent, ...selected.map((item) => item.img)].slice(-keepSize);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(nextHistory));
+      } catch (e) {
+        // 保存できない環境でも続行
+      }
+
+      return selected;
+    }
+
+function formatSpeechName(name) {
+      return String(name || "")
+        .replace(/・/g, "、")
+        .replace(/GV-E400系/i, "ジーブイイーよんひゃくけい")
+        .replace(/キヤE195系/i, "キヤイーいちきゅうごけい")
+        .replace(/FV-E991系/i, "エフブイイーきゅうきゅういちけい")
+        .replace(/S-TRAIN/i, "エストレイン")
+        .replace(/EXE/i, "イーエックスイー");
+    }
+    function speak(text) {
+      if (!("speechSynthesis" in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "ja-JP";
+        u.rate = 0.95;
+        u.onstart = () => { isSpeaking = true; };
+        u.onend = () => { isSpeaking = false; };
+        u.onerror = () => { isSpeaking = false; };
+        window.speechSynthesis.speak(u);
+      } catch (_) {
+        isSpeaking = false;
+      }
+    }
+
+    function setStamp(type) {
+      judgeStamp.className = "judge-stamp";
+      judgeStamp.textContent = "";
+      if (!type) return;
+      judgeStamp.textContent = type === "ok" ? "〇" : "✖";
+      judgeStamp.classList.add(type);
+      requestAnimationFrame(() => {
+        judgeStamp.classList.add("show");
+      });
+    }
+
+    function buildDeck() {
+      const picked = pickBalancedQuiz(QUIZ, TOTAL);
+      deck = picked.map((item) => ({ ...item, scored: false }));
+      index = 0;
+      score = 0;
+    }
+
+    function showScreen(mode) {
+      introBox.classList.toggle("hidden", mode !== "intro");
+      quizBox.classList.toggle("hidden", mode !== "quiz");
+      finishBox.classList.toggle("hidden", mode !== "finish");
+    }
+
+    function renderQuestion() {
+      const q = deck[index];
+      answered = false;
+      setStamp(null);
+      progressText.textContent = `${index + 1} / ${deck.length} 🚃`;
+      trainImg.src = q.img || "";
+      trainImg.alt = q.name;
+      answerText.textContent = "マイクをおしてね";
+      answerText.className = "answer-text";
+      promptText.innerHTML = "この電車はなにかな？<br>マイクボタンをおして<br>こたえを言ってね！";
+      speak("この電車はなにかな？");
+    }
+
+    function startQuiz() {
+      buildDeck();
+      showScreen("quiz");
+      renderQuestion();
+    }
+
+    function finishQuiz() {
+      setStamp(null);
+      showScreen("finish");
+      progressText.textContent = `おしまい (${deck.length} / ${deck.length})`;
+      scoreText.textContent = `${deck.length}もん中、${score}もん 正解`;
+      speak(`${deck.length}もん中、${score}もん正解でした！`);
+    }
+
+    function toHiragana(str) {
+      return (str || "").replace(/[\u30a1-\u30f6]/g, ch =>
+        String.fromCharCode(ch.charCodeAt(0) - 0x60)
+      );
+    }
+
+    function normalize(s) {
+      return normalizeSpeech(String(s || ""))
+        .normalize("NFKC")
+        .replace(/[・･\s\-ー〜～()（）「」『』、。！!？?]/g, "")
+        .replace(/(でんしゃ|てつどう|らいん|せん|けい|ごう)$/g, "");
+    }
+
+    function judgeCandidates(candidates) {
+      if (answered) return;
+      const q = deck[index];
+      const list = (candidates || []).map((c) => String(c || "").trim()).filter(Boolean);
+      if (!list.length) return;
+
+      const fileSlug = (q.img || "")
+        .split("/")
+        .pop()
+        ?.replace(/^\d+\./, "")
+        .replace(/\.[^.]+$/, "") || "";
+
+      const targets = [q.name, ...(q.aliases || []), fileSlug]
+        .map(normalize)
+        .filter((t) => t && t.length >= 2);
+
+      const isOk = list.some((spoken) => {
+        const normSpoken = normalize(spoken);
+        if (normSpoken.length < 2) return false;
+        return targets.some(
+          (t) =>
+            normSpoken === t ||
+            normSpoken.includes(t) ||
+            (normSpoken.length >= 3 && t.includes(normSpoken))
+        );
+      });
+
+      if (isOk) {
+        if (!q.scored) {
+          score += 1;
+          q.scored = true;
+        }
+        answered = true;
+        setStamp("ok");
+        answerText.textContent = `〇 せいかい！\n「${q.name}」`;
+        answerText.className = "answer-text ok";
+        speak(`せいかい！${formatSpeechName(q.name)}です！`);
+      } else {
+        setStamp("ng");
+        answerText.textContent = `✖ こたえは\n「${q.name}」`;
+        answerText.className = "answer-text ng";
+        speak(`こたえは、${formatSpeechName(q.name)}。もう一回、言ってみよう`);
+      }
+    }
+function normalizeSpeech(text = "") {
+  return text
+    .toLowerCase()
+    .replace(/[！!？?。、・ー〜\-‐＿\s]/g, "")
+    .replace(/[ァ-ン]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60)) // カタカナ→ひらがな
+    .replace(/っ+/g, ""); // 促音のゆれを軽く吸収（任意：誤爆が増えるなら外す）
+}
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "ja-JP";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 5;
+
+      recognition.onstart = () => {
+        isRecognizing = true;
+        micBtn.classList.add("listening");
+      };
+      recognition.onend = () => {
+        isRecognizing = false;
+        micBtn.classList.remove("listening");
+      };
+      recognition.onerror = () => {
+        isRecognizing = false;
+        micBtn.classList.remove("listening");
+        setStamp(null);
+        answerCard?.classList.remove("hidden");
+        answerText.textContent = "もう一回おしてね";
+        answerText.className = "answer-text";
+      };
+      recognition.onresult = (e) => {
+        if (answered || isSpeaking) return;
+        const lastIdx = e.results.length - 1;
+        const res = e.results[lastIdx];
+        if (!res || !res.isFinal) return;
+        const list = [];
+        for (let i = 0; i < res.length; i++) {
+          list.push(res[i].transcript);
+        }
+        judgeCandidates(list);
+      };
+    }
+
+    startBtn.addEventListener("click", startQuiz);
+    shuffleBtn.addEventListener("click", startQuiz);
+    restartBtn.addEventListener("click", startQuiz);
+
+    repeatBtn.addEventListener("click", () => {
+      const q = deck[index];
+      if (!q) return;
+      if (isRecognizing) {
+        try { recognition.stop(); } catch (_) {}
+      }
+      const hasStamp = judgeStamp.classList.contains("ok") || judgeStamp.classList.contains("ng");
+      if (answered || hasStamp) {
+        speak(`こたえは、${formatSpeechName(q.name)}だよ`);
+      } else {
+        speak("この電車はなにかな？");
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (index + 1 < deck.length) {
+        index += 1;
+        renderQuestion();
+      } else {
+        finishQuiz();
+      }
+    });
+
+   micBtn.addEventListener("click", () => {
+      if (!recognition) {
+        answerText.textContent = "このブラウザは音声入力に未対応です";
+        return;
+      }
+      if (isRecognizing) {
+        try { recognition.stop(); } catch (_) {}
+        return;
+      }
+      try {
+        isSpeaking = false;
+        window.speechSynthesis?.cancel();
+        recognition.start();
+      } catch (_) {}
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
